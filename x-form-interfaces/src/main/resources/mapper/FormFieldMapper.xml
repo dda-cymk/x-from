@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zenghui.x.infrastructure.form.dao.FormFieldDao">
+
+    <resultMap id="fieldMap" type="cn.zenghui.x.infrastructure.form.po.FormFieldPO">
+        <id column="field_id" property="fieldId"/>
+        <result column="form_id" property="formId"/>
+        <result column="field_name" property="fieldName"/>
+        <result column="field_key" property="fieldKey"/>
+        <result column="field_type" property="fieldType"/>
+        <result column="required" property="required"/>
+        <result column="default_value" property="defaultValue"/>
+        <result column="sort" property="sort"/>
+        <result column="options_json" property="optionsJson"/>
+        <result column="placeholder" property="placeholder"/>
+    </resultMap>
+
+    <insert id="insertBatch">
+        INSERT INTO x_form_field (
+            form_id, field_name, field_key, field_type,
+            required, default_value, sort, options_json, placeholder
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.formId}, #{item.fieldName}, #{item.fieldKey}, #{item.fieldType},
+                #{item.required}, #{item.defaultValue}, #{item.sort}, #{item.optionsJson}, #{item.placeholder}
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectByFormId" resultMap="fieldMap">
+        SELECT * FROM x_form_field WHERE form_id = #{formId} ORDER BY sort ASC
+    </select>
+
+    <delete id="deleteByFormId">
+        DELETE FROM x_form_field WHERE form_id = #{formId}
+    </delete>
+
+</mapper>

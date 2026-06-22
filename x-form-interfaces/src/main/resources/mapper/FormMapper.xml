@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zenghui.x.infrastructure.form.dao.FormDao">
+
+    <resultMap id="formMap" type="cn.zenghui.x.infrastructure.form.po.FormPO">
+        <id column="form_id" property="formId"/>
+        <result column="form_name" property="formName"/>
+        <result column="form_desc" property="formDesc"/>
+        <result column="status" property="status"/>
+        <result column="version" property="version"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="formId">
+        INSERT INTO x_form (
+            form_name, form_desc, status, version,
+            create_by, create_time, update_by, update_time
+        ) VALUES (
+            #{formName}, #{formDesc}, #{status}, #{version},
+            #{createBy}, #{createTime}, #{updateBy}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE x_form
+        <set>
+            <if test="formName != null">form_name = #{formName},</if>
+            <if test="formDesc != null">form_desc = #{formDesc},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="version != null">version = #{version},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE form_id = #{formId}
+    </update>
+
+    <select id="selectById" resultMap="formMap">
+        SELECT * FROM x_form WHERE form_id = #{formId}
+    </select>
+
+    <select id="selectList" resultMap="formMap" parameterType="cn.zenghui.x.infrastructure.form.po.FormPO">
+        SELECT * FROM x_form
+        <where>
+            <if test="formName != null and formName != ''">
+                AND form_name LIKE CONCAT('%', #{formName}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <update id="deleteById">
+        UPDATE x_form SET status = '9', update_time = NOW() WHERE form_id = #{formId}
+    </update>
+
+</mapper>
