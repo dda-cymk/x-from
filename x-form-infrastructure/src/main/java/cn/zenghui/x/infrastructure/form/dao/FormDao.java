@@ -36,4 +36,9 @@ public interface FormDao {
      * 逻辑删除
      */
     void deleteById(@Param("formId") Long formId);
+
+    /**
+     * 根据分享码查询
+     */
+    FormPO selectByShareCode(@Param("shareCode") String shareCode);
 }

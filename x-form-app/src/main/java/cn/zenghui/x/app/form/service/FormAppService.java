@@ -73,6 +73,13 @@ public class FormAppService {
     }
 
     /**
+     * 按分享码查询
+     */
+    public FormAggregate queryFormByShareCode(String shareCode) {
+        return formRepository.queryByShareCode(shareCode);
+    }
+
+    /**
      * 删除表单
      */
     @Transactional(rollbackFor = Exception.class)

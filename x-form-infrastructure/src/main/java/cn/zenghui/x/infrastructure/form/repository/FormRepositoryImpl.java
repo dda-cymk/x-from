@@ -86,6 +86,20 @@ public class FormRepositoryImpl implements IFormRepository {
         formDao.deleteById(formId);
     }
 
+    @Override
+    public FormAggregate queryByShareCode(String shareCode) {
+        FormPO formPO = formDao.selectByShareCode(shareCode);
+        if (formPO == null) {
+            return null;
+        }
+        List<FormFieldPO> fieldPOList = formFieldDao.selectByFormId(formPO.getFormId());
+        FormEntity formEntity = convertPOToFormEntity(formPO);
+        List<FormFieldEntity> fieldEntities = fieldPOList.stream()
+                .map(this::convertPOToFieldEntity)
+                .collect(Collectors.toList());
+        return new FormAggregate(formEntity, fieldEntities);
+    }
+
     // ========== 转换方法 ==========
 
     private FormPO convertFormEntityToPO(FormEntity entity) {
@@ -98,6 +112,7 @@ public class FormRepositoryImpl implements IFormRepository {
         po.setFormDesc(entity.getFormDesc());
         po.setStatus(entity.getStatus());
         po.setVersion(entity.getVersion());
+        po.setShareUrl(entity.getShareUrl());
         po.setCreateBy(entity.getCreateBy());
         po.setCreateTime(entity.getCreateTime());
         po.setUpdateBy(entity.getUpdateBy());
@@ -115,6 +130,7 @@ public class FormRepositoryImpl implements IFormRepository {
         entity.setFormDesc(po.getFormDesc());
         entity.setStatus(po.getStatus());
         entity.setVersion(po.getVersion());
+        entity.setShareUrl(po.getShareUrl());
         entity.setCreateBy(po.getCreateBy());
         entity.setCreateTime(po.getCreateTime());
         entity.setUpdateBy(po.getUpdateBy());

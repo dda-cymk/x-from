@@ -21,6 +21,8 @@ public class FormEntity implements Serializable {
     private String status;
     /** 版本号 */
     private Integer version;
+    /** 分享链接 */
+    private String shareUrl;
     /** 创建人 */
     private String createBy;
     /** 创建时间 */
@@ -70,6 +72,14 @@ public class FormEntity implements Serializable {
 
     public void setVersion(Integer version) {
         this.version = version;
+    }
+
+    public String getShareUrl() {
+        return shareUrl;
+    }
+
+    public void setShareUrl(String shareUrl) {
+        this.shareUrl = shareUrl;
     }
 
     public String getCreateBy() {

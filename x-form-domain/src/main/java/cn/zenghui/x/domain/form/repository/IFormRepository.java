@@ -34,4 +34,9 @@ public interface IFormRepository {
      * 删除表单（逻辑删除）
      */
     void deleteById(Long formId);
+
+    /**
+     * 根据分享码查询表单聚合
+     */
+    FormAggregate queryByShareCode(String shareCode);
 }

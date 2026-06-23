@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zenghui.x.infrastructure.form.dao.FormSubmissionDao">
+
+    <resultMap id="submissionMap" type="cn.zenghui.x.infrastructure.form.po.FormSubmissionPO">
+        <id column="submission_id" property="submissionId"/>
+        <result column="form_id" property="formId"/>
+        <result column="submit_data" property="submitData"/>
+        <result column="submit_by" property="submitBy"/>
+        <result column="submit_time" property="submitTime"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="submissionId">
+        INSERT INTO x_form_submission (form_id, submit_data, submit_by, submit_time)
+        VALUES (#{formId}, #{submitData}, #{submitBy}, #{submitTime})
+    </insert>
+
+    <select id="selectByFormId" resultMap="submissionMap">
+        SELECT * FROM x_form_submission WHERE form_id = #{formId} ORDER BY submit_time DESC
+    </select>
+
+    <select id="selectById" resultMap="submissionMap">
+        SELECT * FROM x_form_submission WHERE submission_id = #{submissionId}
+    </select>
+
+</mapper>

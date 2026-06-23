@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X-Form 表单管理系统 - 管理端</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; color: #333; min-height: 100vh; }
+        
+        /* Header */
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,.1); position: sticky; top: 0; z-index: 100; }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .header h1 span { opacity: .8; font-weight: 400; }
+        .header .user-info { font-size: 14px; opacity: .9; }
+
+        /* Container */
+        .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+        /* Card */
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 24px; margin-bottom: 24px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card-header h2 { font-size: 18px; font-weight: 600; color: #1a1a2e; }
+        
+        /* Buttons */
+        .btn { padding: 8px 20px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: #667eea; color: #fff; }
+        .btn-primary:hover { background: #5a6fd6; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102,126,234,.4); }
+        .btn-success { background: #52c41a; color: #fff; }
+        .btn-success:hover { background: #49b018; }
+        .btn-danger { background: #ff4d4f; color: #fff; }
+        .btn-danger:hover { background: #e04345; }
+        .btn-outline { background: transparent; border: 1px solid #d9d9d9; color: #666; }
+        .btn-outline:hover { border-color: #667eea; color: #667eea; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .btn-info { background: #1890ff; color: #fff; }
+        .btn-info:hover { background: #1483ed; }
+
+        /* Table */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        th { background: #fafafa; font-weight: 600; color: #666; white-space: nowrap; }
+        tr:hover { background: #fafafa; }
+        .status-tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .status-draft { background: #fff7e6; color: #fa8c16; }
+        .status-published { background: #f6ffed; color: #52c41a; }
+        .status-archived { background: #f5f5f5; color: #999; }
+        .actions { display: flex; gap: 6px; }
+
+        /* Form Designer */
+        .form-designer { display: none; }
+        .form-designer.active { display: block; }
+        .field-item { background: #fafafa; border: 1px solid #e8e8e8; border-radius: 8px; padding: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 16px; }
+        .field-item .drag-handle { cursor: grab; color: #999; font-size: 18px; }
+        .field-item .field-info { flex: 1; }
+        .field-item .field-info .field-name { font-weight: 600; font-size: 15px; }
+        .field-item .field-info .field-meta { font-size: 12px; color: #999; margin-top: 4px; }
+        .field-item .field-actions { display: flex; gap: 6px; }
+        .add-field-bar { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+        /* Form group */
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 500; color: #333; margin-bottom: 6px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 8px; font-size: 14px; outline: none; transition: border .2s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #667eea; box-shadow: 0 0 0 2px rgba(102,126,234,.2); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: #fff; border-radius: 12px; padding: 24px; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h3 { font-size: 18px; }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #999; }
+
+        /* Share Dialog */
+        .share-box { background: #f6f8ff; border: 1px solid #d6e4ff; border-radius: 8px; padding: 16px; margin: 12px 0; }
+        .share-box .share-url { font-size: 16px; color: #667eea; word-break: break-all; }
+
+        /* Submissions View */
+        .submission-card { border: 1px solid #e8e8e8; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+        .submission-card .submission-header { display: flex; justify-content: space-between; font-size: 13px; color: #999; margin-bottom: 8px; }
+        .submission-card .submission-data { font-size: 14px; }
+        .submission-card .submission-data .data-item { display: flex; margin-bottom: 4px; }
+        .submission-card .submission-data .data-item .data-label { font-weight: 500; color: #666; min-width: 100px; }
+        .submission-card .submission-data .data-item .data-value { color: #333; }
+
+        /* Nav tabs */
+        .nav-tabs { display: flex; gap: 0; margin-bottom: 24px; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .nav-tab { padding: 14px 24px; cursor: pointer; font-size: 14px; font-weight: 500; color: #666; transition: all .2s; border: none; background: none; }
+        .nav-tab:hover { color: #667eea; }
+        .nav-tab.active { color: #667eea; background: #f0f2ff; border-bottom: 2px solid #667eea; }
+
+        /* Empty state */
+        .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+        .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .empty-state p { font-size: 14px; }
+
+        /* Field Config Panel */
+        .field-config { display: none; position: fixed; top: 0; right: 0; width: 420px; height: 100%; background: #fff; box-shadow: -4px 0 20px rgba(0,0,0,.1); z-index: 1001; padding: 24px; overflow-y: auto; }
+        .field-config.active { display: block; }
+        .field-config-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .field-config-header h3 { font-size: 18px; }
+
+        /* Tabs content */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Toast */
+        .toast { position: fixed; top: 80px; right: 24px; z-index: 2000; padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); animation: slideIn .3s ease; }
+        .toast-success { background: #52c41a; }
+        .toast-error { background: #ff4d4f; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            .form-row { grid-template-columns: 1fr; }
+            .card-header { flex-direction: column; gap: 12px; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📋 X-Form <span>表单管理系统</span></h1>
+        <div class="user-info">👤 运营管理员</div>
+    </div>
+
+    <div class="container">
+        <!-- Nav Tabs -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('list')">📋 表单列表</button>
+            <button class="nav-tab" onclick="switchTab('designer')">✏️ 创建表单</button>
+            <button class="nav-tab" onclick="switchTab('submissions')">📊 提交数据</button>
+        </div>
+
+        <!-- Tab: 表单列表 -->
+        <div id="tab-list" class="tab-content active">
+            <div class="card">
+                <div class="card-header">
+                    <h2>📋 表单列表</h2>
+                    <button class="btn btn-primary" onclick="switchTab('designer')">+ 新建表单</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>表单名称</th>
+                                <th>描述</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="formListBody">
+                            <tr><td colspan="6" class="empty-state"><div class="empty-state"><div class="empty-icon">📭</div><p>暂无表单数据，点击"新建表单"创建</p></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: 表单设计器 -->
+        <div id="tab-designer" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="designerTitle">✏️ 创建新表单</h2>
+                    <div>
+                        <button class="btn btn-outline btn-sm" onclick="switchTab('list')">← 返回列表</button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>表单名称 *</label>
+                        <input type="text" id="formName" placeholder="例如：员工信息登记表" />
+                    </div>
+                    <div class="form-group">
+                        <label>表单描述</label>
+                        <input type="text" id="formDesc" placeholder="表单的用途说明" />
+                    </div>
+                </div>
+                
+                <h3 style="font-size:16px;margin:20px 0 12px;color:#1a1a2e;">📝 表单字段配置</h3>
+                <div id="fieldsContainer"></div>
+
+                <div class="add-field-bar">
+                    <button class="btn btn-outline btn-sm" onclick="addField('text')">+ 文本</button>
+                    <button class="btn btn-outline btn-sm" onclick="addField('number')">+ 数字</button>
+                    <button class="btn btn-outline btn-sm" onclick="addField('date')">+ 日期</button>
+                    <button class="btn btn-outline btn-sm" onclick="addField('select')">+ 下拉选择</button>
+                    <button class="btn btn-outline btn-sm" onclick="addField('radio')">+ 单选</button>
+                    <button class="btn btn-outline btn-sm" onclick="addField('checkbox')">+ 多选</button>
+                    <button class="btn btn-outline btn-sm" onclick="addField('textarea')">+ 多行文本</button>
+                </div>
+
+                <div style="margin-top:24px;display:flex;gap:12px;">
+                    <button class="btn btn-primary" onclick="saveForm()">💾 保存表单</button>
+                    <button class="btn btn-success" onclick="saveAndPublish()">🚀 保存并发布</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: 提交数据 -->
+        <div id="tab-submissions" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2>📊 表单提交数据</h2>
+                    <div style="display:flex;gap:8px;">
+                        <select id="submissionFormSelect" style="padding:8px 12px;border:1px solid #d9d9d9;border-radius:8px;font-size:14px;min-width:200px;">
+                            <option value="">-- 请选择表单 --</option>
+                        </select>
+                        <button class="btn btn-info" onclick="loadSubmissions()">🔍 查询</button>
+                    </div>
+                </div>
+                <div id="submissionsContainer">
+                    <div class="empty-state"><div class="empty-icon">📊</div><p>请选择表单后点击"查询"查看提交数据</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>🔗 表单分享链接</h3>
+                <button class="modal-close" onclick="closeModal('shareModal')">&times;</button>
+            </div>
+            <p style="color:#666;font-size:14px;margin-bottom:12px;">将该链接发送给用户，用户访问后可填写表单：</p>
+            <div class="share-box">
+                <div class="share-url" id="shareUrlDisplay"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:16px;">
+                <button class="btn btn-primary" onclick="copyShareUrl()">📋 复制链接</button>
+                <button class="btn btn-outline" onclick="closeModal('shareModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Field Config Modal -->
+    <div id="fieldConfigModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>⚙️ 编辑字段</h3>
+                <button class="modal-close" onclick="closeModal('fieldConfigModal')">&times;</button>
+            </div>
+            <input type="hidden" id="editingFieldIndex" value="-1" />
+            <div class="form-group">
+                <label>字段名称 *</label>
+                <input type="text" id="configFieldName" placeholder="例如：姓名" />
+            </div>
+            <div class="form-group">
+                <label>字段标识 *</label>
+                <input type="text" id="configFieldKey" placeholder="例如：name" />
+            </div>
+            <div class="form-group">
+                <label>字段类型</label>
+                <select id="configFieldType">
+                    <option value="text">文本</option>
+                    <option value="number">数字</option>
+                    <option value="date">日期</option>
+                    <option value="select">下拉选择</option>
+                    <option value="radio">单选</option>
+                    <option value="checkbox">多选</option>
+                    <option value="textarea">多行文本</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>占位文本</label>
+                <input type="text" id="configPlaceholder" placeholder="请输入..." />
+            </div>
+            <div class="form-group">
+                <label><input type="checkbox" id="configRequired" /> 必填</label>
+            </div>
+            <div class="form-group" id="optionsGroup" style="display:none;">
+                <label>选项配置（每行一个，格式：值:标签）</label>
+                <textarea id="configOptions" rows="4" placeholder="例如：&#10;male:男&#10;female:女"></textarea>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button class="btn btn-outline" onclick="closeModal('fieldConfigModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveFieldConfig()">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 状态 ====================
+        let fields = [];
+        let currentEditId = null;
+        const API_BASE = '/api/form';
+
+        // ==================== Tab 切换 ====================
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.querySelector(`.nav-tab[onclick*="'${tab}'"]`).classList.add('active');
+            if (tab === 'list') loadFormList();
+            if (tab === 'submissions') loadFormSelect();
+        }
+
+        // ==================== 加载表单列表 ====================
+        async function loadFormList() {
+            try {
+                const res = await fetch(API_BASE + '/list', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const data = await res.json();
+                const tbody = document.getElementById('formListBody');
+                if (data.code !== '0000' || !data.data || data.data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div><p>暂无表单数据</p></div></td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.data.map(f => {
+                    const statusMap = { '0': '草稿', '1': '已发布', '2': '已归档', '9': '已删除' };
+                    const statusClass = { '0': 'status-draft', '1': 'status-published', '2': 'status-archived', '9': 'status-archived' };
+                    return `<tr>
+                        <td>${f.formId}</td>
+                        <td><strong>${f.formName}</strong></td>
+                        <td>${f.formDesc || '-'}</td>
+                        <td><span class="status-tag ${statusClass[f.status] || 'status-draft'}">${statusMap[f.status] || '未知'}</span></td>
+                        <td>${f.createTime || '-'}</td>
+                        <td class="actions">
+                            ${f.status === '0' ? `<button class="btn btn-success btn-sm" onclick="publishForm(${f.formId})">发布</button>` : ''}
+                            ${f.status === '1' ? `<button class="btn btn-info btn-sm" onclick="shareForm(${f.formId})">分享</button>` : ''}
+                            <button class="btn btn-outline btn-sm" onclick="viewSubmissions(${f.formId},'${f.formName}')">数据</button>
+                            ${f.status !== '9' ? `<button class="btn btn-danger btn-sm" onclick="deleteForm(${f.formId})">删除</button>` : ''}
+                        </td>
+                    </tr>`;
+                }).join('');
+            } catch(e) {
+                showToast('加载失败: ' + e.message, 'error');
+            }
+        }
+
+        // ==================== 发布表单 ====================
+        async function publishForm(formId) {
+            try {
+                const res = await fetch(API_BASE + '/publish/' + formId, { method: 'POST' });
+                const data = await res.json();
+                if (data.code === '0000') {
+                    showToast('发布成功！', 'success');
+                    loadFormList();
+                } else {
+                    showToast(data.info || '发布失败', 'error');
+                }
+            } catch(e) {
+                showToast('发布失败: ' + e.message, 'error');
+            }
+        }
+
+        // ==================== 删除表单 ====================
+        async function deleteForm(formId) {
+            if (!confirm('确定删除该表单吗？')) return;
+            try {
+                const res = await fetch(API_BASE + '/delete/' + formId, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.code === '0000') {
+                    showToast('删除成功', 'success');
+                    loadFormList();
+                }
+            } catch(e) {
+                showToast('删除失败: ' + e.message, 'error');
+            }
+        }
+
+        // ==================== 分享表单 ====================
+        async function shareForm(formId) {
+            try {
+                const res = await fetch(API_BASE + '/share/' + formId, { method: 'POST' });
+                const data = await res.json();
+                if (data.code === '0000') {
+                    document.getElementById('shareUrlDisplay').textContent = data.data.fullUrl;
+                    document.getElementById('shareModal').classList.add('active');
+                } else {
+                    showToast(data.info || '生成分享链接失败', 'error');
+                }
+            } catch(e) {
+                showToast('分享失败: ' + e.message, 'error');
+            }
+        }
+
+        function copyShareUrl() {
+            const url = document.getElementById('shareUrlDisplay').textContent;
+            navigator.clipboard.writeText(url).then(() => {
+                showToast('链接已复制到剪贴板！', 'success');
+            }).catch(() => {
+                // fallback
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('链接已复制！', 'success');
+            });
+        }
+
+        // ==================== 字段设计器 ====================
+        function addField(type) {
+            const typeNames = {
+                'text': '文本', 'number': '数字', 'date': '日期', 'select': '下拉选择',
+                'radio': '单选', 'checkbox': '多选', 'textarea': '多行文本'
+            };
+            const index = fields.length;
+            fields.push({
+                fieldName: '新字段' + (index + 1),
+                fieldKey: 'field_' + (index + 1),
+                fieldType: type,
+                required: false,
+                placeholder: '',
+                defaultValue: '',
+                optionsJson: '[]',
+                sort: index + 1
+            });
+            renderFields();
+            // 自动打开配置
+            openFieldConfig(index);
+        }
+
+        function renderFields() {
+            const container = document.getElementById('fieldsContainer');
+            if (fields.length === 0) {
+                container.innerHTML = '<div class="empty-state" style="padding:30px;"><div class="empty-icon">📝</div><p>点击上方按钮添加表单字段</p></div>';
+                return;
+            }
+            const typeNames = {
+                'text': '文本', 'number': '数字', 'date': '日期', 'select': '下拉选择',
+                'radio': '单选', 'checkbox': '多选', 'textarea': '多行文本'
+            };
+            container.innerHTML = fields.map((f, i) => `
+                <div class="field-item">
+                    <div class="drag-handle">⠿</div>
+                    <div class="field-info">
+                        <div class="field-name">${f.fieldName || '未命名字段'}</div>
+                        <div class="field-meta">${typeNames[f.fieldType] || f.fieldType} · ${f.required ? '必填' : '选填'} · key: ${f.fieldKey}</div>
+                    </div>
+                    <div class="field-actions">
+                        <button class="btn btn-outline btn-sm" onclick="openFieldConfig(${i})">编辑</button>
+                        <button class="btn btn-danger btn-sm" onclick="removeField(${i})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openFieldConfig(index) {
+            const f = fields[index];
+            document.getElementById('editingFieldIndex').value = index;
+            document.getElementById('configFieldName').value = f.fieldName || '';
+            document.getElementById('configFieldKey').value = f.fieldKey || '';
+            document.getElementById('configFieldType').value = f.fieldType || 'text';
+            document.getElementById('configPlaceholder').value = f.placeholder || '';
+            document.getElementById('configRequired').checked = f.required || false;
+            
+            // 处理选项
+            const optsGroup = document.getElementById('optionsGroup');
+            const isSelectType = ['select', 'radio', 'checkbox'].includes(f.fieldType);
+            optsGroup.style.display = isSelectType ? 'block' : 'none';
+            if (isSelectType && f.optionsJson) {
+                try {
+                    const opts = JSON.parse(f.optionsJson);
+                    document.getElementById('configOptions').value = opts.map(o => o.value + ':' + o.label).join('\n');
+                } catch(e) {
+                    document.getElementById('configOptions').value = '';
+                }
+            } else {
+                document.getElementById('configOptions').value = '';
+            }
+            
+            document.getElementById('fieldConfigModal').classList.add('active');
+        }
+
+        function saveFieldConfig() {
+            const index = parseInt(document.getElementById('editingFieldIndex').value);
+            if (index < 0) return;
+            
+            const fieldType = document.getElementById('configFieldType').value;
+            let optionsJson = '[]';
+            if (['select', 'radio', 'checkbox'].includes(fieldType)) {
+                const optsText = document.getElementById('configOptions').value.trim();
+                if (optsText) {
+                    const opts = optsText.split('\n').filter(l => l.trim()).map(l => {
+                        const parts = l.split(':');
+                        return { label: parts[1] ? parts[1].trim() : parts[0].trim(), value: parts[0].trim() };
+                    });
+                    optionsJson = JSON.stringify(opts);
+                }
+            }
+
+            fields[index] = {
+                ...fields[index],
+                fieldName: document.getElementById('configFieldName').value,
+                fieldKey: document.getElementById('configFieldKey').value,
+                fieldType: fieldType,
+                placeholder: document.getElementById('configPlaceholder').value,
+                required: document.getElementById('configRequired').checked,
+                optionsJson: optionsJson
+            };
+
+            closeModal('fieldConfigModal');
+            renderFields();
+            showToast('字段已更新', 'success');
+        }
+
+        function removeField(index) {
+            if (!confirm('确定删除该字段？')) return;
+            fields.splice(index, 1);
+            renderFields();
+        }
+
+        // ==================== 保存表单 ====================
+        async function saveForm(isPublish = false) {
+            const formName = document.getElementById('formName').value.trim();
+            if (!formName) {
+                showToast('请输入表单名称', 'error');
+                return;
+            }
+            if (fields.length === 0) {
+                showToast('请至少添加一个字段', 'error');
+                return;
+            }
+
+            const payload = {
+                form: {
+                    formName: formName,
+                    formDesc: document.getElementById('formDesc').value.trim(),
+                    status: isPublish ? '1' : '0',
+                    createBy: 'admin'
+                },
+                fields: fields.map(f => ({
+                    fieldName: f.fieldName,
+                    fieldKey: f.fieldKey,
+                    fieldType: f.fieldType,
+                    required: f.required,
+                    placeholder: f.placeholder || '',
+                    defaultValue: f.defaultValue || '',
+                    sort: f.sort || 0,
+                    optionsJson: f.optionsJson || '[]'
+                }))
+            };
+
+            try {
+                const res = await fetch(API_BASE + '/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.code === '0000') {
+                    const formId = data.data;
+                    showToast(isPublish ? '表单已保存并发布！' : '表单保存成功！', 'success');
+                    
+                    // 如果是发布，自动生成分享链接
+                    if (isPublish) {
+                        await shareForm(formId);
+                    }
+                    
+                    // 重置表单
+                    resetForm();
+                    switchTab('list');
+                } else {
+                    showToast(data.info || '保存失败', 'error');
+                }
+            } catch(e) {
+                showToast('保存失败: ' + e.message, 'error');
+            }
+        }
+
+        function saveAndPublish() { saveForm(true); }
+
+        function resetForm() {
+            document.getElementById('formName').value = '';
+            document.getElementById('formDesc').value = '';
+            fields = [];
+            renderFields();
+            currentEditId = null;
+        }
+
+        // ==================== 提交数据查看 ====================
+        async function loadFormSelect() {
+            try {
+                const res = await fetch(API_BASE + '/list', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: '1' })
+                });
+                const data = await res.json();
+                const select = document.getElementById('submissionFormSelect');
+                if (data.code === '0000' && data.data) {
+                    select.innerHTML = '<option value="">-- 请选择表单 --</option>' + 
+                        data.data.map(f => `<option value="${f.formId}">${f.formName}</option>`).join('');
+                }
+            } catch(e) {}
+        }
+
+        async function loadSubmissions() {
+            const formId = document.getElementById('submissionFormSelect').value;
+            if (!formId) {
+                showToast('请先选择表单', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(API_BASE + '/submissions/' + formId);
+                const data = await res.json();
+                const container = document.getElementById('submissionsContainer');
+                if (data.code !== '0000' || !data.data || data.data.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><p>暂无提交数据</p></div>';
+                    return;
+                }
+                container.innerHTML = data.data.map(s => {
+                    let dataHtml = '';
+                    try {
+                        const submitData = JSON.parse(s.submitData);
+                        dataHtml = Object.entries(submitData).map(([k, v]) => 
+                            `<div class="data-item"><span class="data-label">${k}:</span><span class="data-value">${v}</span></div>`
+                        ).join('');
+                    } catch(e) {
+                        dataHtml = `<div class="data-item"><span class="data-value">${s.submitData}</span></div>`;
+                    }
+                    return `<div class="submission-card">
+                        <div class="submission-header">
+                            <span>提交人: ${s.submitBy || '匿名'}</span>
+                            <span>${s.submitTime || ''}</span>
+                        </div>
+                        <div class="submission-data">${dataHtml}</div>
+                    </div>`;
+                }).join('');
+            } catch(e) {
+                showToast('查询失败: ' + e.message, 'error');
+            }
+        }
+
+        function viewSubmissions(formId, formName) {
+            document.getElementById('submissionFormSelect').value = formId;
+            switchTab('submissions');
+            loadSubmissions();
+        }
+
+        // ==================== Modal ====================
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        // ==================== Toast ====================
+        function showToast(msg, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'toast toast-' + type;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 2500);
+        }
+
+        // ==================== 监听字段类型变化 ====================
+        document.getElementById('configFieldType').addEventListener('change', function() {
+            const optsGroup = document.getElementById('optionsGroup');
+            optsGroup.style.display = ['select', 'radio', 'checkbox'].includes(this.value) ? 'block' : 'none';
+        });
+
+        // ==================== 初始化 ====================
+        loadFormList();
+    </script>
+</body>
+</html>
